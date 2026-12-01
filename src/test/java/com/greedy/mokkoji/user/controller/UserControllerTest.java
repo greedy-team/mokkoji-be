@@ -1,5 +1,6 @@
 package com.greedy.mokkoji.user.controller;
 
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import com.greedy.mokkoji.api.auth.dto.TokenPair;
 import com.greedy.mokkoji.api.user.dto.request.UpdateUserInformationRequest;
 import com.greedy.mokkoji.api.user.dto.request.kakao.KakaoSocialLoginRequest;
@@ -107,14 +108,14 @@ public class UserControllerTest extends ControllerTest {
     @DisplayName("액세스 토큰 재발급 테스트")
     void refreshAccessToken() {
         // given
-        final String bearerToken = authorizationForBearerRefreshToken(user);
-        final String refreshToken = bearerToken.substring("bearer".length()).trim();
+        final String refreshToken = refreshTokenCookieOf(user);
         when(tokenService.getRefreshToken(any(), any())).thenReturn(refreshToken);
 
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().ifValidationFails()
                 .contentType(ContentType.JSON)
-                .header("Authorization", bearerToken)
+                .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, refreshToken)
+                .header("Origin", ALLOWED_ORIGIN)
                 .when().post(prefixUrl + "/users/auth/refresh")
                 .then().log().all()
                 .statusCode(HttpStatus.OK.value())
@@ -135,7 +136,8 @@ public class UserControllerTest extends ControllerTest {
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().ifValidationFails()
                 .contentType(ContentType.JSON)
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
+.header("Origin", ALLOWED_ORIGIN)
                 .when().post(prefixUrl + "/users/auth/logout")
                 .then().log().all()
                 .statusCode(HttpStatus.OK.value())
@@ -149,13 +151,13 @@ public class UserControllerTest extends ControllerTest {
     @DisplayName("사용자 정보를 조회 성공 여부를 검증한다.")
     void getUserInfo() {
         // given
-        final String authorizationForBearer = authorizationForBearerAccessToken(user);
+        final String accessTokenCookie = accessTokenCookieOf(user);
         final UserInformationResponse expected = UserInformationResponse.of(user);
 
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/users")
                 .then().log().all()
                 .extract();
@@ -172,14 +174,15 @@ public class UserControllerTest extends ControllerTest {
     @DisplayName("사용자 이메일 업데이트 성공 여부를 검증한다.")
     void updateUserInfo() {
         // given
-        final String authorizationForBearer = authorizationForBearerAccessToken(user);
+        final String accessTokenCookie = accessTokenCookieOf(user);
         final String updatedEmail = "updatedEmail@test.com";
         final UpdateUserInformationRequest updateUserInformationRequest = new UpdateUserInformationRequest(null, updatedEmail, null, null);
 
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(updateUserInformationRequest)
                 .when().patch(prefixUrl + "/users")
                 .then().log().all()
@@ -195,14 +198,15 @@ public class UserControllerTest extends ControllerTest {
     @DisplayName("유효하지 않은 이메일 형식일 경우를 검증한다.")
     void updateUserInfoWithIncorrectEmail() {
         // given
-        final String authorizationForBearer = authorizationForBearerAccessToken(user);
+        final String accessTokenCookie = accessTokenCookieOf(user);
         final String invalidUpdatedEmail = "updatedEmail.com";
         final UpdateUserInformationRequest updateUserInformationRequest = new UpdateUserInformationRequest(null, invalidUpdatedEmail, null, null);
 
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(updateUserInformationRequest)
                 .when().patch(prefixUrl + "/users")
                 .then().log().all()
@@ -219,14 +223,15 @@ public class UserControllerTest extends ControllerTest {
     void updateUserInfoWithUniversity() {
         // given
         universityRepository.save(Fixture.createUniversity());
-        final String authorizationForBearer = authorizationForBearerAccessToken(user);
+        final String accessTokenCookie = accessTokenCookieOf(user);
         final UpdateUserInformationRequest updateUserInformationRequest =
                 new UpdateUserInformationRequest(null, null, null, UniversityCode.SEJONG);
 
         // when
         RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(updateUserInformationRequest)
                 .when().patch(prefixUrl + "/users")
                 .then().log().all()
@@ -234,7 +239,7 @@ public class UserControllerTest extends ControllerTest {
 
         final ExtractableResponse<Response> getResponse = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/users")
                 .then().log().all()
                 .extract();
@@ -249,14 +254,15 @@ public class UserControllerTest extends ControllerTest {
     @DisplayName("존재하지 않는 학교 코드로 변경 시 404를 반환한다.")
     void updateUserInfoWithNotFoundUniversity() {
         // given
-        final String authorizationForBearer = authorizationForBearerAccessToken(user);
+        final String accessTokenCookie = accessTokenCookieOf(user);
         final UpdateUserInformationRequest updateUserInformationRequest =
                 new UpdateUserInformationRequest(null, null, null, UniversityCode.KONKUK);
 
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(updateUserInformationRequest)
                 .when().patch(prefixUrl + "/users")
                 .then().log().all()
@@ -270,13 +276,13 @@ public class UserControllerTest extends ControllerTest {
     @DisplayName("사용자 역할 조회 성공 여부를 검증한다.")
     void getUserRole() {
         // given
-        final String authorizationForBearer = authorizationForBearerAccessToken(user);
+        final String accessTokenCookie = accessTokenCookieOf(user);
         final UserRole expected = user.getRole();
 
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/users/roles")
                 .then().log().all()
                 .extract();
@@ -293,7 +299,7 @@ public class UserControllerTest extends ControllerTest {
     @DisplayName("사용자가 회장인 동아리 조회 성공 여부를 검증한다.")
     void getUserManageClubs() {
         // given
-        final String authorizationForBearer = authorizationForBearerAccessToken(user);
+        final String accessTokenCookie = accessTokenCookieOf(user);
 
         final University university = universityRepository.save(Fixture.createUniversity());
         final Club club = clubRepository.save(Fixture.createClub(university, user));
@@ -304,7 +310,7 @@ public class UserControllerTest extends ControllerTest {
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/users/manage/clubs")
                 .then().log().all()
                 .extract();

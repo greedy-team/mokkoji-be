@@ -1,5 +1,6 @@
 package com.greedy.mokkoji.recruitment.controller;
 
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import com.greedy.mokkoji.common.ControllerTest;
 import com.greedy.mokkoji.common.fixture.Fixture;
 import com.greedy.mokkoji.common.response.APIErrorResponse;
@@ -53,7 +54,7 @@ public class RecruitmentApplyClickControllerTest extends ControllerTest {
     @DisplayName("쓸 수 없는 토큰을 보내도 401이 아니라 클릭이 기록된다.")
     void recordApplyClick_withUnusableToken_savesClick() {
         //when
-        final ExtractableResponse<Response> response = requestApplyClick(recruitment.getId(), "Bearer 쓸수없는토큰");
+        final ExtractableResponse<Response> response = requestApplyClick(recruitment.getId(), "쓸수없는토큰");
 
         //then
         assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
@@ -88,12 +89,13 @@ public class RecruitmentApplyClickControllerTest extends ControllerTest {
         assertThat(recruitmentApplyClickRepository.findAll()).hasSize(3);
     }
 
-    private ExtractableResponse<Response> requestApplyClick(final Long recruitmentId, final String authorization) {
+    private ExtractableResponse<Response> requestApplyClick(final Long recruitmentId, final String accessToken) {
         var request = given().log().all()
-                .contentType(MediaType.APPLICATION_JSON_VALUE);
+                .contentType(MediaType.APPLICATION_JSON_VALUE)
+                .header("Origin", ALLOWED_ORIGIN);
 
-        if (authorization != null) {
-            request = request.header("Authorization", authorization);
+        if (accessToken != null) {
+            request = request.cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessToken);
         }
 
         return request

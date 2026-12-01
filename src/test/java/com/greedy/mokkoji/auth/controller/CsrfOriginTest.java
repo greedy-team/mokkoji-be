@@ -23,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("CSRF Origin 검사")
 class CsrfOriginTest extends ControllerTest {
 
-    private static final String ALLOWED_ORIGIN = "http://localhost:3000";
     // CORS 는 허용되지만 CSRF 목록에는 없는 출처.
     // Spring CORS 필터가 먼저 막아버리면 CSRF 인터셉터까지 도달하지 못하므로,
     // 두 목록을 분리해 둔 효과 자체를 검증하려면 이런 출처여야 한다.
@@ -59,7 +58,7 @@ class CsrfOriginTest extends ControllerTest {
     }
 
     @Test
-    void 같은_요청을_Bearer_헤더로_보내면_Origin이_달라도_통과한다() {
+    void Bearer_헤더로는_인증되지_않으므로_CSRF_검사_이전에_401이_된다() {
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .header("Authorization", "Bearer " + accessToken())
                 .header("Origin", DISALLOWED_ORIGIN)
@@ -70,7 +69,7 @@ class CsrfOriginTest extends ControllerTest {
                 .then().log().all()
                 .extract();
 
-        assertThat(response.statusCode()).isNotEqualTo(HttpStatus.FORBIDDEN.value());
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
     }
 
     @Test

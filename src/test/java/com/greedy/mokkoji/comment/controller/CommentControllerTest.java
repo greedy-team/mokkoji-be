@@ -1,5 +1,6 @@
 package com.greedy.mokkoji.comment.controller;
 
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import com.greedy.mokkoji.api.comment.dto.request.CommentCreateRequest;
 import com.greedy.mokkoji.api.comment.dto.request.CommentUpdateRequest;
 import com.greedy.mokkoji.api.comment.dto.response.CommentListResponse;
@@ -53,13 +54,14 @@ public class CommentControllerTest extends ControllerTest {
     @DisplayName("댓글을 생성할 수 있다.")
     void createComment() {
         //given
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
         final CommentCreateRequest request = new CommentCreateRequest(5.0, "최고의 동아리입니다!");
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().post(prefixUrl + "/comments/{clubId}", club.getId())
                 .then().log().all()
@@ -88,13 +90,14 @@ public class CommentControllerTest extends ControllerTest {
                 .build();
         commentRepository.save(existingComment);
 
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
         final CommentCreateRequest request = new CommentCreateRequest(5.0, "새로운 댓글");
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+                .header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().post(prefixUrl + "/comments/{clubId}", club.getId())
                 .then().log().all()
@@ -131,12 +134,12 @@ public class CommentControllerTest extends ControllerTest {
         commentRepository.save(comment1);
         commentRepository.save(comment2);
 
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/comments/{clubId}", club.getId())
                 .then().log().all()
                 .extract();
@@ -178,12 +181,12 @@ public class CommentControllerTest extends ControllerTest {
         commentRepository.save(comment1);
         commentRepository.save(comment2);
 
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/comments/my")
 
                 .then().log().all()
@@ -218,13 +221,14 @@ public class CommentControllerTest extends ControllerTest {
                 .build();
         commentRepository.save(comment);
 
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
         final CommentUpdateRequest request = new CommentUpdateRequest(4.0, "수정된 댓글");
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+                .header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().patch(prefixUrl + "/comments/{commentId}", comment.getId())
                 .then().log().all()
@@ -251,13 +255,14 @@ public class CommentControllerTest extends ControllerTest {
                 .build();
         commentRepository.save(comment);
 
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
         final CommentUpdateRequest request = new CommentUpdateRequest(4.0, "수정 시도");
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+                .header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().patch(prefixUrl + "/comments/{commentId}", comment.getId())
                 .then().log().all()
@@ -287,12 +292,13 @@ public class CommentControllerTest extends ControllerTest {
                 .build();
         commentRepository.save(comment);
 
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+                .header("Origin", ALLOWED_ORIGIN)
                 .when().delete(prefixUrl + "/comments/{commentId}", comment.getId())
                 .then().log().all()
                 .extract();
@@ -315,12 +321,13 @@ public class CommentControllerTest extends ControllerTest {
                 .build();
         commentRepository.save(comment);
 
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+                .header("Origin", ALLOWED_ORIGIN)
                 .when().delete(prefixUrl + "/comments/{commentId}", comment.getId())
                 .then().log().all()
                 .extract();

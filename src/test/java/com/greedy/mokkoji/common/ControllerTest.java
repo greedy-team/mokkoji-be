@@ -40,14 +40,18 @@ public abstract class ControllerTest extends AbstractTest {
         RestAssured.port = port;
     }
 
-    protected String authorizationForBearerAccessToken(final User user) {
-        final String accessToken = jwtUtil.generateAccessToken(new AuthCredential(AuthRole.USER, user.getId()));
-        return "Bearer " + accessToken;
+    /**
+     * 쿠키 인증된 상태 변경 요청은 CsrfOriginInterceptor 가 Origin 을 검사한다.
+     * 브라우저가 실제로 보내는 값과 같도록 테스트에서도 허용된 Origin 을 붙인다.
+     */
+    protected static final String ALLOWED_ORIGIN = "http://localhost:3000";
+
+    protected String accessTokenCookieOf(final User user) {
+        return jwtUtil.generateAccessToken(new AuthCredential(AuthRole.USER, user.getId()));
     }
 
-    protected String authorizationForBearerRefreshToken(final User user) {
-        final String refreshToken = jwtUtil.generateRefreshToken(new AuthCredential(AuthRole.USER, user.getId()));
-        return "Bearer " + refreshToken;
+    protected String refreshTokenCookieOf(final User user) {
+        return jwtUtil.generateRefreshToken(new AuthCredential(AuthRole.USER, user.getId()));
     }
 
     protected <T> T getDataFromResponse(ExtractableResponse<Response> response, Class<T> clazz) {
