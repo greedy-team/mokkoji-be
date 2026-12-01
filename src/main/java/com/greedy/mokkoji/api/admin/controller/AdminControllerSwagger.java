@@ -3,8 +3,11 @@ package com.greedy.mokkoji.api.admin.controller;
 import com.greedy.mokkoji.api.admin.dto.request.AdminLoginRequest;
 import com.greedy.mokkoji.api.admin.dto.response.AdminLoginResponse;
 import com.greedy.mokkoji.api.admin.dto.response.AdminInfoResponse;
+import com.greedy.mokkoji.api.admin.dto.response.AdminRefreshResponse;
 import com.greedy.mokkoji.api.auth.controller.argumentResolver.AuthCredential;
 import com.greedy.mokkoji.common.response.APISuccessResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -24,7 +27,36 @@ public interface AdminControllerSwagger {
             @ApiResponse(responseCode = "404", description = "등록되지 않은 계정")
     })
     ResponseEntity<APISuccessResponse<AdminLoginResponse>> login(
-            @Parameter(name = "request", description = "관리자 로그인 요청 본문") AdminLoginRequest request
+            @Parameter(name = "request", description = "관리자 로그인 요청 본문") AdminLoginRequest request,
+            @Parameter(hidden = true) HttpServletResponse response
+    );
+
+    @Operation(
+            summary = "관리자 AccessToken 재발급 API",
+            description = "refresh_token 쿠키로 AccessToken 을 재발급하고 access_token 쿠키를 갱신합니다."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "재발급 성공"),
+            @ApiResponse(responseCode = "401", description = "refresh 쿠키가 없거나 저장된 토큰과 불일치"),
+            @ApiResponse(responseCode = "403", description = "관리자 토큰이 아님"),
+            @ApiResponse(responseCode = "404", description = "등록되지 않은 계정")
+    })
+    ResponseEntity<APISuccessResponse<AdminRefreshResponse>> refresh(
+            @Parameter(hidden = true) HttpServletRequest request,
+            @Parameter(hidden = true) HttpServletResponse response
+    );
+
+    @Operation(
+            summary = "관리자 로그아웃 API",
+            description = "저장된 RefreshToken 을 삭제하고 인증 쿠키를 만료시킵니다."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "로그아웃 성공"),
+            @ApiResponse(responseCode = "403", description = "관리자 권한이 없는 사용자")
+    })
+    ResponseEntity<APISuccessResponse<Void>> logout(
+            @Parameter(hidden = true) AuthCredential authCredential,
+            @Parameter(hidden = true) HttpServletResponse response
     );
 
     @Operation(

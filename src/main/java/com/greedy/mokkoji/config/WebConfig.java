@@ -26,6 +26,7 @@ public class WebConfig implements WebMvcConfigurer {
             "/users/auth/kakao",
             "/users/auth/refresh",
             "/admin/auth/login",
+            "/admin/auth/refresh",
             "/clubs/**",
             "/recruitments/**",
             "/comments/**",
