@@ -31,6 +31,8 @@ public enum FailMessage {
     FORBIDDEN_NOT_COMMENT_WRITER(HttpStatus.FORBIDDEN, 40303, "댓글을 작성한 사용자가 아닙니다."),
     FORBIDDEN_ADMIN(HttpStatus.FORBIDDEN, 40304, "관리자 권한이 없습니다."),
     FORBIDDEN_ALREADY_EXIST_CLUB_MASTER(HttpStatus.FORBIDDEN, 40305, "해당 동아리에 이미 등록된 동아리장이 존재합니다."),
+    FORBIDDEN_NOT_NOTIFICATION_OWNER(HttpStatus.FORBIDDEN, 40306, "본인의 알림이 아닙니다."),
+    FORBIDDEN_INVALID_ORIGIN(HttpStatus.FORBIDDEN, 40307, "허용되지 않은 출처의 요청입니다."),
 
     //404
     NOT_FOUND(HttpStatus.NOT_FOUND, 40400, "리소스를 찾을 수 없습니다."),
@@ -44,6 +46,7 @@ public enum FailMessage {
     NOT_FOUND_ADMIN(HttpStatus.NOT_FOUND, 40408, "관리자를 찾을 수 없습니다."),
     NOT_FOUND_CLUB_APPLICATION(HttpStatus.NOT_FOUND, 40409, "동아리 생성 신청을 찾을 수 없습니다."),
     NOT_FOUND_CLUB_MASTER_APPLICATION(HttpStatus.NOT_FOUND, 40410, "동아리장 신청서를 찾을 수 없습니다."),
+    NOT_FOUND_NOTIFICATION(HttpStatus.NOT_FOUND, 40411, "알림을 찾을 수 없습니다."),
 
     //405
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, 40500, "잘못된 HTTP 메소드 요청입니다."),
@@ -60,7 +63,11 @@ public enum FailMessage {
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 50000, "서버 내부 오류가 발생했습니다."),
     INTERNAL_SERVER_ERROR_SMTP(HttpStatus.INTERNAL_SERVER_ERROR, 50001, "SMTP 서버 내부 오류가 발생했습니다."),
     INTERNAL_SERVER_ERROR_SMTP_MAIL(HttpStatus.INTERNAL_SERVER_ERROR, 50002, "SMTP 메일 생성에 오류가 발생했습니다."),
-    INTERNAL_TOKEN_INIT_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 50010, "SECRET KEY가 초기화되지 않았습니다.");
+    INTERNAL_TOKEN_INIT_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 50010, "SECRET KEY가 초기화되지 않았습니다."),
+    INTERNAL_SERVER_ERROR_VIEW_COUNT_DATA(HttpStatus.INTERNAL_SERVER_ERROR, 50011, "집계 데이터가 올바르지 않습니다."),
+    INTERNAL_SERVER_ERROR_VIEW_COUNT_REDIS(HttpStatus.INTERNAL_SERVER_ERROR, 50012, "집계 저장소 처리 중 오류가 발생했습니다."),
+    INTERNAL_SERVER_ERROR_VIEW_COUNT_BATCH_NOT_FOUND(HttpStatus.INTERNAL_SERVER_ERROR, 50013, "반영 대기 중인 집계 배치를 찾을 수 없습니다."),
+    INTERNAL_SERVER_ERROR_VIEW_COUNT_RECORD(HttpStatus.INTERNAL_SERVER_ERROR, 50015, "조회수 집계 요청을 처리하지 못했습니다.");
 
     private final HttpStatus httpStatus;
     private final int code;

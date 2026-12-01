@@ -2,6 +2,11 @@ package com.greedy.mokkoji.api.clubmaster.service;
 
 import com.greedy.mokkoji.api.auth.service.ManageAuthorizer;
 import com.greedy.mokkoji.api.clubmaster.dto.response.GetMyClubMasterApplicationsResponse;
+import com.greedy.mokkoji.api.email.dto.ClubMasterApplicationNotification;
+import com.greedy.mokkoji.api.email.service.DiscordNotifier;
+import com.greedy.mokkoji.api.external.AfterCommitExecutor;
+import com.greedy.mokkoji.api.notification.event.ClubMasterResignedEvent;
+import com.greedy.mokkoji.api.notification.event.ClubMasterTransferredEvent;
 import com.greedy.mokkoji.common.exception.MokkojiException;
 import com.greedy.mokkoji.db.club.entity.Club;
 import com.greedy.mokkoji.db.club.repository.ClubRepository;
@@ -17,6 +22,7 @@ import com.greedy.mokkoji.enums.message.FailMessage;
 import com.greedy.mokkoji.enums.university.UniversityCode;
 import com.greedy.mokkoji.enums.user.UserRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +37,9 @@ public class ClubMasterService {
     private final UniversityRepository universityRepository;
     private final ClubRepository clubRepository;
     private final UserRepository userRepository;
+    private final DiscordNotifier discordNotifier;
+    private final AfterCommitExecutor afterCommitExecutor;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void createClubMasterApplication(
@@ -55,6 +64,8 @@ public class ClubMasterService {
                 .build();
 
         clubMasterApplicationRepository.save(application);
+
+        notifyClubMasterApplicationCreated(application, university, club, user);
     }
 
     @Transactional
@@ -94,12 +105,19 @@ public class ClubMasterService {
         nextClubMaster.updateRole(UserRole.CLUB_MASTER);
         club.updateMaster(nextClubMaster);
 
-        updatePreviousMasterRoleIfNeeded(previousMaster, nextClubMaster);
+        eventPublisher.publishEvent(new ClubMasterTransferredEvent(
+                nextClubMaster.getId(),
+                club.getId(),
+                club.getName()
+        ));
+
+        updatePreviousMasterRoleIfNeeded(previousMaster, nextClubMaster, club);
     }
 
     private void updatePreviousMasterRoleIfNeeded(
             final User previousMaster,
-            final User nextClubMaster
+            final User nextClubMaster,
+            final Club club
     ) {
         if (previousMaster == null || previousMaster.getId().equals(nextClubMaster.getId())) {
             return;
@@ -108,6 +126,12 @@ public class ClubMasterService {
         boolean isStillClubMaster = clubRepository.existsByMaster_Id(previousMaster.getId());
         if (!isStillClubMaster) {
             previousMaster.updateRole(UserRole.NORMAL);
+
+            eventPublisher.publishEvent(new ClubMasterResignedEvent(
+                    previousMaster.getId(),
+                    club.getId(),
+                    club.getName()
+            ));
         }
     }
 
@@ -141,5 +165,16 @@ public class ClubMasterService {
         if (clubMasterApplicationRepository.existsByUserAndClubAndStatusNot(user, club, ApplicationStatus.REJECTED)) {
             throw new MokkojiException(FailMessage.CONFLICT_CLUB_MASTER_APPLICATION);
         }
+    }
+
+    private void notifyClubMasterApplicationCreated(
+            final ClubMasterApplication application,
+            final University university,
+            final Club club,
+            final User applicant
+    ) {
+        final ClubMasterApplicationNotification notification = ClubMasterApplicationNotification.of(application, university, club, applicant);
+
+        afterCommitExecutor.run(() -> discordNotifier.notifyClubMasterApplicationCreated(notification));
     }
 }

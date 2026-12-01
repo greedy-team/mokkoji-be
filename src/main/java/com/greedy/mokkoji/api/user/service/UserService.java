@@ -12,6 +12,7 @@ import com.greedy.mokkoji.db.clubapplication.repository.ClubApplicationRepositor
 import com.greedy.mokkoji.db.clubmaster.repository.ClubMasterApplicationRepository;
 import com.greedy.mokkoji.db.comment.repository.CommentRepository;
 import com.greedy.mokkoji.db.favorite.repository.FavoriteRepository;
+import com.greedy.mokkoji.db.notification.repository.NotificationRepository;
 import com.greedy.mokkoji.db.university.entity.University;
 import com.greedy.mokkoji.db.university.repository.UniversityRepository;
 import com.greedy.mokkoji.db.user.entity.User;
@@ -41,6 +42,7 @@ public class UserService {
     private final CommentRepository commentRepository;
     private final ClubApplicationRepository clubApplicationRepository;
     private final ClubMasterApplicationRepository clubMasterApplicationRepository;
+    private final NotificationRepository notificationRepository;
     private final JwtUtil jwtUtil;
     private final TokenService tokenService;
     private final KakaoSocialLoginService kakaoSocialLoginService;
@@ -50,7 +52,7 @@ public class UserService {
         final String kakaoId = kakaoUserInfo.id();
         final String name = kakaoUserInfo.nickname();
 
-        final Optional<User> existingUser = userRepository.findByKakaoId(kakaoId);
+        final Optional<User> existingUser = userRepository.findByKakaoIdWithUniversity(kakaoId);
         final boolean isNewUser = existingUser.isEmpty();
         final User user = existingUser.orElseGet(
                 () -> userRepository.save(
@@ -65,8 +67,14 @@ public class UserService {
                 )
         );
 
-        final TokenPair tokenPair = tokenService.issueTokens(AuthRole.USER, null, user.getId());
-        return LoginResponse.of(tokenPair.accessToken(), tokenPair.refreshToken(), isNewUser);
+        final TokenPair tokenPair = tokenService.issueTokens(AuthRole.USER, user.getId(), user.getRole());
+        return LoginResponse.of(
+                tokenPair.accessToken(),
+                tokenPair.refreshToken(),
+                isNewUser,
+                user.getRole(),
+                user.getUniversity().getCode()
+        );
     }
 
     @Transactional
@@ -79,7 +87,13 @@ public class UserService {
             throw new MokkojiException(FailMessage.UNAUTHORIZED);
         }
 
-        return jwtUtil.generateAccessToken(credential);
+        // refresh 토큰은 14일간 유효하므로 그 안의 권한은 오래된 값일 수 있다.
+        // 권한 변경 후 재발급이 실제로 반영되도록 현재 권한을 DB 에서 다시 읽는다.
+        final UserRole currentUserRole = resolveCurrentUserRole(credential.authRole(), userId);
+
+        return jwtUtil.generateAccessToken(
+                new AuthCredential(credential.authRole(), userId, currentUserRole)
+        );
     }
 
     @Transactional
@@ -136,6 +150,7 @@ public class UserService {
         commentRepository.detachUserByUserId(userId);
         clubApplicationRepository.deleteByApplicantId(userId);
         clubMasterApplicationRepository.deleteByUserId(userId);
+        notificationRepository.deleteByUserId(userId);
 
         tokenService.deleteRefreshToken(authRole, userId);
 
@@ -143,6 +158,15 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    private UserRole resolveCurrentUserRole(final AuthRole authRole, final Long userId) {
+        if (authRole != AuthRole.USER) {
+            return null;
+        }
+        return userRepository.findById(userId)
+                .map(User::getRole)
+                .orElseThrow(() -> new MokkojiException(FailMessage.NOT_FOUND_USER));
+    }
+
     public UserRoleResponse getUserRole(final Long userId) {
         final User user = userRepository.findById(userId)
                 .orElseThrow(() -> new MokkojiException(FailMessage.NOT_FOUND_USER));

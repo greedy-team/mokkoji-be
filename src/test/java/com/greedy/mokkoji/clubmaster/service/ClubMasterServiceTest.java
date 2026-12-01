@@ -2,10 +2,16 @@ package com.greedy.mokkoji.clubmaster.service;
 
 import com.greedy.mokkoji.api.auth.service.ManageAuthorizer;
 import com.greedy.mokkoji.api.clubmaster.service.ClubMasterService;
+import com.greedy.mokkoji.api.email.dto.ClubMasterApplicationNotification;
+import com.greedy.mokkoji.api.email.service.DiscordNotifier;
+import com.greedy.mokkoji.api.external.AfterCommitExecutor;
+import com.greedy.mokkoji.api.notification.event.ClubMasterResignedEvent;
+import com.greedy.mokkoji.api.notification.event.ClubMasterTransferredEvent;
 import com.greedy.mokkoji.common.exception.MokkojiException;
 import com.greedy.mokkoji.common.fixture.Fixture;
 import com.greedy.mokkoji.db.club.entity.Club;
 import com.greedy.mokkoji.db.club.repository.ClubRepository;
+import com.greedy.mokkoji.db.clubmaster.entity.ClubMasterApplication;
 import com.greedy.mokkoji.db.clubmaster.repository.ClubMasterApplicationRepository;
 import com.greedy.mokkoji.db.university.entity.University;
 import com.greedy.mokkoji.db.university.repository.UniversityRepository;
@@ -19,10 +25,12 @@ import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.BDDMockito;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
@@ -42,26 +50,29 @@ public class ClubMasterServiceTest {
     private static final Long PREVIOUS_MASTER_ID = 1L;
     private static final Long NEXT_MASTER_ID = 2L;
     private static final String NEXT_MASTER_USER_CODE = "Gh3456";
-
+    private final University university = Fixture.createUniversity();
     @InjectMocks
     ClubMasterService clubMasterService;
-
     @Mock
     ClubMasterApplicationRepository clubMasterApplicationRepository;
-
     @Mock
     ManageAuthorizer manageAuthorizer;
-
     @Mock
     UniversityRepository universityRepository;
-
     @Mock
     ClubRepository clubRepository;
-
     @Mock
     UserRepository userRepository;
 
-    private final University university = Fixture.createUniversity();
+    @Mock
+    DiscordNotifier discordNotifier;
+
+    @Mock
+    AfterCommitExecutor afterCommitExecutor;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
     private User previousMaster;
     private User nextMaster;
     private Club club;
@@ -73,6 +84,67 @@ public class ClubMasterServiceTest {
 
         club = Fixture.createClub(university, master);
         ReflectionTestUtils.setField(club, "id", CLUB_ID);
+    }
+
+    @Test
+    @DisplayName("동아리장 권한 신청이 완료되면 커밋 이후 디스코드 알림이 발송된다.")
+    void createClubMasterApplicationSendsDiscordNotification() {
+        // given
+        final Long applicationId = 7L;
+        final User applicant = Fixture.createUser(university);
+        ReflectionTestUtils.setField(applicant, "id", NEXT_MASTER_ID);
+
+        final Club clubWithoutMaster = Fixture.createClub(university, null);
+        ReflectionTestUtils.setField(clubWithoutMaster, "id", CLUB_ID);
+
+        BDDMockito.given(universityRepository.findByCode(university.getCode())).willReturn(Optional.of(university));
+        BDDMockito.given(clubRepository.findById(CLUB_ID)).willReturn(Optional.of(clubWithoutMaster));
+        BDDMockito.given(userRepository.findById(NEXT_MASTER_ID)).willReturn(Optional.of(applicant));
+        BDDMockito.given(clubMasterApplicationRepository.existsByUserAndClubAndStatusNot(any(), any(), any()))
+                .willReturn(false);
+        BDDMockito.willAnswer(invocation -> {
+            final ClubMasterApplication saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", applicationId);
+            return saved;
+        }).given(clubMasterApplicationRepository).save(any());
+        BDDMockito.willAnswer(invocation -> {
+            invocation.getArgument(0, Runnable.class).run();
+            return null;
+        }).given(afterCommitExecutor).run(any(Runnable.class));
+
+        // when
+        clubMasterService.createClubMasterApplication(NEXT_MASTER_ID, university.getCode(), CLUB_ID, "홍길동");
+
+        // then
+        final ArgumentCaptor<ClubMasterApplicationNotification> captor =
+                ArgumentCaptor.forClass(ClubMasterApplicationNotification.class);
+        BDDMockito.verify(discordNotifier).notifyClubMasterApplicationCreated(captor.capture());
+
+        final ClubMasterApplicationNotification notification = captor.getValue();
+        assertThat(notification.applicationId()).isEqualTo(applicationId);
+        assertThat(notification.universityName()).isEqualTo(university.getName());
+        assertThat(notification.clubName()).isEqualTo(clubWithoutMaster.getName());
+        assertThat(notification.applicantName()).isEqualTo("홍길동");
+        assertThat(notification.applicantEmail()).isEqualTo(applicant.getEmail());
+    }
+
+    @Test
+    @DisplayName("이미 동아리장이 있는 동아리에 신청하면 디스코드 알림이 발송되지 않는다.")
+    void doNotNotifyWhenClubMasterAlreadyExists() {
+        // given
+        previousMaster = Fixture.createUserWithRole(university, UserRole.CLUB_MASTER);
+        ReflectionTestUtils.setField(previousMaster, "id", PREVIOUS_MASTER_ID);
+        prepareTransferContext(previousMaster);
+
+        BDDMockito.given(universityRepository.findByCode(university.getCode())).willReturn(Optional.of(university));
+        BDDMockito.given(clubRepository.findById(CLUB_ID)).willReturn(Optional.of(club));
+
+        // when & then
+        assertThatThrownBy(() -> clubMasterService.createClubMasterApplication(NEXT_MASTER_ID, university.getCode(), CLUB_ID, "홍길동"))
+                .isInstanceOf(MokkojiException.class)
+                .hasMessage(FailMessage.FORBIDDEN_ALREADY_EXIST_CLUB_MASTER.getMessage());
+
+        BDDMockito.verifyNoInteractions(discordNotifier);
     }
 
     @Test
@@ -169,5 +241,79 @@ public class ClubMasterServiceTest {
 
         BDDMockito.verify(userRepository, BDDMockito.never()).findByCode(anyString());
         assertThat(club.getMaster()).isEqualTo(previousMaster);
+    }
+
+    @Test
+    @DisplayName("위임이 완료되면 후임자에게 권한 획득 알림 이벤트가 발행된다.")
+    void publishTransferredEventToNextMaster() {
+        // given
+        previousMaster = Fixture.createUserWithRole(university, UserRole.CLUB_MASTER);
+        ReflectionTestUtils.setField(previousMaster, "id", PREVIOUS_MASTER_ID);
+        prepareTransferContext(previousMaster);
+
+        BDDMockito.given(clubRepository.findById(CLUB_ID)).willReturn(Optional.of(club));
+        BDDMockito.given(userRepository.findByCode(NEXT_MASTER_USER_CODE)).willReturn(Optional.of(nextMaster));
+        BDDMockito.given(clubRepository.existsByMaster_Id(PREVIOUS_MASTER_ID)).willReturn(false);
+
+        // when
+        clubMasterService.transferClubMaster(AuthRole.USER, PREVIOUS_MASTER_ID, CLUB_ID, NEXT_MASTER_USER_CODE);
+
+        // then
+        final ArgumentCaptor<ClubMasterTransferredEvent> captor =
+                ArgumentCaptor.forClass(ClubMasterTransferredEvent.class);
+        BDDMockito.verify(eventPublisher).publishEvent(captor.capture());
+
+        final ClubMasterTransferredEvent event = captor.getValue();
+        assertThat(event.userId()).isEqualTo(NEXT_MASTER_ID);
+        assertThat(event.clubId()).isEqualTo(CLUB_ID);
+        assertThat(event.clubName()).isEqualTo(club.getName());
+        assertThat(event.roleChanged()).isTrue();
+    }
+
+    @Test
+    @DisplayName("위임으로 전임자가 강등되면 권한 해제 알림 이벤트가 발행된다.")
+    void publishResignedEventWhenPreviousMasterDemoted() {
+        // given
+        previousMaster = Fixture.createUserWithRole(university, UserRole.CLUB_MASTER);
+        ReflectionTestUtils.setField(previousMaster, "id", PREVIOUS_MASTER_ID);
+        prepareTransferContext(previousMaster);
+
+        BDDMockito.given(clubRepository.findById(CLUB_ID)).willReturn(Optional.of(club));
+        BDDMockito.given(userRepository.findByCode(NEXT_MASTER_USER_CODE)).willReturn(Optional.of(nextMaster));
+        BDDMockito.given(clubRepository.existsByMaster_Id(PREVIOUS_MASTER_ID)).willReturn(false);
+
+        // when
+        clubMasterService.transferClubMaster(AuthRole.USER, PREVIOUS_MASTER_ID, CLUB_ID, NEXT_MASTER_USER_CODE);
+
+        // then
+        final ArgumentCaptor<ClubMasterResignedEvent> captor =
+                ArgumentCaptor.forClass(ClubMasterResignedEvent.class);
+        BDDMockito.verify(eventPublisher).publishEvent(captor.capture());
+
+        final ClubMasterResignedEvent event = captor.getValue();
+        assertThat(event.userId()).isEqualTo(PREVIOUS_MASTER_ID);
+        assertThat(event.clubId()).isEqualTo(CLUB_ID);
+        assertThat(previousMaster.getRole()).isEqualTo(UserRole.NORMAL);
+    }
+
+    @Test
+    @DisplayName("전임자가 다른 동아리의 동아리장이면 권한 해제 알림 이벤트가 발행되지 않는다.")
+    void doNotPublishResignedEventWhenPreviousMasterKeepsRole() {
+        // given
+        previousMaster = Fixture.createUserWithRole(university, UserRole.CLUB_MASTER);
+        ReflectionTestUtils.setField(previousMaster, "id", PREVIOUS_MASTER_ID);
+        prepareTransferContext(previousMaster);
+
+        BDDMockito.given(clubRepository.findById(CLUB_ID)).willReturn(Optional.of(club));
+        BDDMockito.given(userRepository.findByCode(NEXT_MASTER_USER_CODE)).willReturn(Optional.of(nextMaster));
+        BDDMockito.given(clubRepository.existsByMaster_Id(PREVIOUS_MASTER_ID)).willReturn(true);
+
+        // when
+        clubMasterService.transferClubMaster(AuthRole.USER, PREVIOUS_MASTER_ID, CLUB_ID, NEXT_MASTER_USER_CODE);
+
+        // then
+        BDDMockito.verify(eventPublisher, BDDMockito.never())
+                .publishEvent(any(ClubMasterResignedEvent.class));
+        assertThat(previousMaster.getRole()).isEqualTo(UserRole.CLUB_MASTER);
     }
 }
