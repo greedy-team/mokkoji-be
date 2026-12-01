@@ -36,7 +36,7 @@ public interface ClubControllerSwagger {
     @Operation(
             summary = "동아리 조회수 수집 API",
             description = "상세 화면 표시 후 호출합니다. 요청 본문은 없습니다. "
-                    + "Authorization이 있으면 인증된 계정, 없으면 mokkoji_visitor_id UUID 쿠키로 식별합니다. "
+                    + "access_token 쿠키가 있으면 인증된 계정, 없으면 mokkoji_visitor_id UUID 쿠키로 식별합니다. "
                     + "같은 방문자·동아리는 최초 집계 후 30분간 중복 제외합니다. "
                     + "쿠키가 없거나 유효하지 않으면 새로 발급하므로 프록시는 Set-Cookie를 브라우저에 전달해야 합니다. "
                     + "중복·집계 비활성·Redis 수집 실패도 204로 응답하며 DB 반영 완료를 보장하지 않습니다.",

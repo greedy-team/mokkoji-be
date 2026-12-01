@@ -2,9 +2,8 @@ package com.greedy.mokkoji.api.user.controller;
 
 import com.greedy.mokkoji.api.auth.controller.argumentResolver.AuthCredential;
 import com.greedy.mokkoji.api.auth.controller.argumentResolver.Authentication;
-import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
+import com.greedy.mokkoji.api.auth.service.AuthCookieWriter;
 import com.greedy.mokkoji.api.auth.service.AuthTokenResolver;
-import com.greedy.mokkoji.api.jwt.BearerAuthExtractor;
 import com.greedy.mokkoji.api.user.dto.request.UpdateUserInformationRequest;
 import com.greedy.mokkoji.api.user.dto.request.kakao.KakaoSocialLoginRequest;
 import com.greedy.mokkoji.api.user.dto.resopnse.*;
@@ -19,7 +18,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,8 +26,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("${api.prefix}/users")
 public class UserController implements UserControllerSwagger {
 
-    private final BearerAuthExtractor bearerAuthExtractor;
-    private final AuthCookieFactory authCookieFactory;
+    private final AuthCookieWriter authCookieWriter;
     private final AuthTokenResolver authTokenResolver;
     private final UserService userService;
     private final KakaoRedirectUriResolver kakaoRedirectUriResolver;
@@ -43,37 +40,24 @@ public class UserController implements UserControllerSwagger {
         final String redirectUri = kakaoRedirectUriResolver.resolve(origin);
         final LoginResponse loginResponse = userService.kakaoLogin(request.code(), redirectUri, request.universityCode());
 
-        addCookie(response, authCookieFactory.accessToken(loginResponse.accessToken()));
-        addCookie(response, authCookieFactory.refreshToken(loginResponse.refreshToken()));
+        authCookieWriter.writeTokens(response, loginResponse.accessToken(), loginResponse.refreshToken());
 
         return APISuccessResponse.of(HttpStatus.OK, loginResponse);
     }
 
     @PostMapping("/auth/refresh")
     public ResponseEntity<APISuccessResponse<RefreshResponse>> refresh(
-            @RequestHeader(value = "Authorization", required = false) final String bearerToken,
             final HttpServletRequest request,
             final HttpServletResponse response
     ) {
-        final String refreshToken = resolveRefreshToken(bearerToken, request);
+        final String refreshToken = authTokenResolver.resolveRefreshToken(request)
+                .orElseThrow(() -> new MokkojiException(FailMessage.UNAUTHORIZED_EMPTY_HEADER));
         final String newAccessToken = userService.refreshAccessToken(refreshToken);
 
-        addCookie(response, authCookieFactory.accessToken(newAccessToken));
+        authCookieWriter.writeAccessToken(response, newAccessToken);
 
         RefreshResponse refreshResponse = RefreshResponse.of(newAccessToken);
         return APISuccessResponse.of(HttpStatus.OK, refreshResponse);
-    }
-
-    private String resolveRefreshToken(final String bearerToken, final HttpServletRequest request) {
-        if (bearerToken != null) {
-            return bearerAuthExtractor.extractTokenValue(bearerToken);
-        }
-        return authTokenResolver.resolveRefreshToken(request)
-                .orElseThrow(() -> new MokkojiException(FailMessage.UNAUTHORIZED_EMPTY_HEADER));
-    }
-
-    private void addCookie(final HttpServletResponse response, final ResponseCookie cookie) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
     @PostMapping("/auth/logout")
@@ -83,8 +67,7 @@ public class UserController implements UserControllerSwagger {
     ) {
         userService.logout(authCredential.authRole(), authCredential.accountId());
 
-        addCookie(response, authCookieFactory.expiredAccessToken());
-        addCookie(response, authCookieFactory.expiredRefreshToken());
+        authCookieWriter.expireTokens(response);
 
         return APISuccessResponse.of(HttpStatus.OK, null);
     }

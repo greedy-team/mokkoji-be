@@ -4,6 +4,7 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -42,10 +43,9 @@ public class SwaggerConfig {
         String jwt = "JWT";
 
         SecurityScheme securityScheme = new SecurityScheme()
-                .name(jwt)
-                .type(SecurityScheme.Type.HTTP)
-                .scheme("bearer")
-                .bearerFormat("JWT");
+                .name(AuthCookieFactory.ACCESS_TOKEN_COOKIE)
+                .type(SecurityScheme.Type.APIKEY)
+                .in(SecurityScheme.In.COOKIE);
 
         return new OpenAPI()
                 .components(new Components().addSecuritySchemes(jwt, securityScheme))
