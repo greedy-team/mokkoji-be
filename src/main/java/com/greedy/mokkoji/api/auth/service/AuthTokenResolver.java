@@ -18,10 +18,7 @@ public class AuthTokenResolver {
         return readCookie(request, AuthCookieFactory.REFRESH_TOKEN_COOKIE);
     }
 
-    /**
-     * 재발급 요청은 access 쿠키가 만료된 뒤에 호출되므로 access 쿠키만 보면
-     * CSRF 검사를 건너뛴다. refresh 쿠키만으로 인증되는 요청도 검사 대상이다.
-     */
+    // 재발급 요청은 access 쿠키가 만료된 뒤 호출되므로 refresh 쿠키도 인증으로 본다.
     public boolean isCookieAuthenticated(final HttpServletRequest request) {
         return readCookie(request, AuthCookieFactory.ACCESS_TOKEN_COOKIE).isPresent()
                 || readCookie(request, AuthCookieFactory.REFRESH_TOKEN_COOKIE).isPresent();

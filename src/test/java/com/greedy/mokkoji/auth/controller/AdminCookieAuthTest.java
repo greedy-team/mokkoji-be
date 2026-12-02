@@ -23,9 +23,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-/**
- * 관리자도 유저와 동일하게 쿠키로 인증한다.
- */
 @SuppressWarnings("NonAsciiCharacters")
 @DisplayName("관리자 쿠키 인증")
 class AdminCookieAuthTest extends ControllerTest {
@@ -54,9 +51,7 @@ class AdminCookieAuthTest extends ControllerTest {
         return jwtUtil.generateAccessToken(new AuthCredential(AuthRole.ADMIN, target.getId()));
     }
 
-    /**
-     * TokenService 는 MockitoBean 이라 실제 발급이 일어나지 않으므로 발급 결과를 지정한다.
-     */
+    // TokenService 가 MockitoBean 이라 스텁 없이는 null 이 반환된다.
     private void stubIssuedTokens(final Admin target) {
         final AuthCredential credential = new AuthCredential(AuthRole.ADMIN, target.getId());
         given(tokenService.issueTokens(AuthRole.ADMIN, target.getId()))
@@ -172,7 +167,7 @@ class AdminCookieAuthTest extends ControllerTest {
     void 로그아웃은_인증_쿠키를_만료시킨다() {
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenOf(admin))
-                .header("Origin", "http://localhost:3000")
+                .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/admin/auth/logout")
                 .then().log().all()

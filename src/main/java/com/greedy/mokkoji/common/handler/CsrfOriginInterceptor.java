@@ -15,10 +15,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.Set;
 
-/**
- * 쿠키는 브라우저가 자동으로 실어주므로 다른 출처에서도 인증된 요청이 성립한다.
- * 그래서 상태를 바꾸는 요청에 한해 Origin 을 검사한다.
- */
 @Component
 @RequiredArgsConstructor
 public class CsrfOriginInterceptor implements HandlerInterceptor {

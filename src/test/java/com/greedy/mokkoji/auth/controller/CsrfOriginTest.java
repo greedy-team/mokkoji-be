@@ -114,10 +114,6 @@ class CsrfOriginTest extends ControllerTest {
         assertThat(response.statusCode()).isEqualTo(HttpStatus.FORBIDDEN.value());
     }
 
-    /**
-     * 재발급은 access 쿠키가 만료된 뒤에 호출되므로, access 쿠키만 보면 검사를 건너뛴다.
-     * refresh 쿠키만 있는 요청도 CSRF 검사 대상이어야 한다.
-     */
     @Test
     void refresh_쿠키만_있는_재발급_요청도_허용되지_않은_Origin이면_403을_응답한다() {
         final String refreshToken = jwtUtil.generateRefreshToken(

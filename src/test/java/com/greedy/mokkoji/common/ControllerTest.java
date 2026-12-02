@@ -40,10 +40,7 @@ public abstract class ControllerTest extends AbstractTest {
         RestAssured.port = port;
     }
 
-    /**
-     * 쿠키 인증된 상태 변경 요청은 CsrfOriginInterceptor 가 Origin 을 검사한다.
-     * 브라우저가 실제로 보내는 값과 같도록 테스트에서도 허용된 Origin 을 붙인다.
-     */
+    // 쿠키 인증된 상태 변경 요청은 CsrfOriginInterceptor 가 Origin 을 검사한다.
     protected static final String ALLOWED_ORIGIN = "http://localhost:3000";
 
     protected String accessTokenCookieOf(final User user) {
