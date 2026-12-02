@@ -1,5 +1,6 @@
 package com.greedy.mokkoji.recruitment.controller;
 
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import com.greedy.mokkoji.api.recruitment.dto.request.CreateRecruitmentRequest;
 import com.greedy.mokkoji.api.recruitment.dto.request.UpdateRecruitmentRequest;
 import com.greedy.mokkoji.api.recruitment.dto.response.allRecruitmentOfClub.RecruitmentOfClubResponse;
@@ -60,7 +61,7 @@ public class RecruitmentControllerTest extends ControllerTest {
         User adminUser = userRepository.save(Fixture.createUserWithRole(university, role));
         club = clubRepository.save(Fixture.createClub(university, adminUser));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
-        String authorizationForBearer = authorizationForBearerAccessToken(adminUser);
+        String accessTokenCookie = accessTokenCookieOf(adminUser);
 
         final CreateRecruitmentRequest request = new CreateRecruitmentRequest(
                 recruitment.getTitle(),
@@ -75,7 +76,8 @@ public class RecruitmentControllerTest extends ControllerTest {
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().post(prefixUrl + "/recruitments/{clubId}", club.getId())
                 .then().log().all()
@@ -100,7 +102,7 @@ public class RecruitmentControllerTest extends ControllerTest {
         club = clubRepository.save(Fixture.createClub(university));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
         User normalUser = userRepository.save(Fixture.createUserWithRole(university, role));
-        String authorizationForBearer = authorizationForBearerAccessToken(normalUser);
+        String accessTokenCookie = accessTokenCookieOf(normalUser);
 
         final CreateRecruitmentRequest request = new CreateRecruitmentRequest(
                 recruitment.getTitle(),
@@ -115,7 +117,8 @@ public class RecruitmentControllerTest extends ControllerTest {
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().post(prefixUrl + "/recruitments/{clubId}", club.getId())
                 .then().log().all()
@@ -178,7 +181,7 @@ public class RecruitmentControllerTest extends ControllerTest {
         User adminUser = userRepository.save(Fixture.createUserWithRole(university, role));
         club = clubRepository.save(Fixture.createClub(university, adminUser));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
-        String authorizationForBearer = authorizationForBearerAccessToken(adminUser);
+        String accessTokenCookie = accessTokenCookieOf(adminUser);
 
         final UpdateRecruitmentRequest request = new UpdateRecruitmentRequest(
                 "수정된 모집글 제목",
@@ -193,7 +196,8 @@ public class RecruitmentControllerTest extends ControllerTest {
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().patch(prefixUrl + "/recruitments/{recruitmentId}", recruitment.getId())
                 .then().log().all()
@@ -218,7 +222,7 @@ public class RecruitmentControllerTest extends ControllerTest {
         club = clubRepository.save(Fixture.createClub(university));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
         User normalUser = userRepository.save(Fixture.createUserWithRole(university, role));
-        String authorizationForBearer = authorizationForBearerAccessToken(normalUser);
+        String accessTokenCookie = accessTokenCookieOf(normalUser);
 
         final UpdateRecruitmentRequest request = new UpdateRecruitmentRequest(
                 "수정된 모집글 제목",
@@ -233,7 +237,8 @@ public class RecruitmentControllerTest extends ControllerTest {
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().patch(prefixUrl + "/recruitments/{recruitmentId}", recruitment.getId())
                 .then().log().all()
@@ -259,11 +264,12 @@ public class RecruitmentControllerTest extends ControllerTest {
         User adminUser = userRepository.save(Fixture.createUserWithRole(university, role));
         club = clubRepository.save(Fixture.createClub(university, adminUser));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
-        String authorizationForBearer = authorizationForBearerAccessToken(adminUser);
+        String accessTokenCookie = accessTokenCookieOf(adminUser);
 
         //when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .when().delete(prefixUrl + "/recruitments/{recruitmentId}", recruitment.getId())
                 .then().log().all()
                 .extract();
@@ -281,11 +287,12 @@ public class RecruitmentControllerTest extends ControllerTest {
         club = clubRepository.save(Fixture.createClub(university));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
         User normalUser = userRepository.save(Fixture.createUserWithRole(university, role));
-        String authorizationForBearer = authorizationForBearerAccessToken(normalUser);
+        String accessTokenCookie = accessTokenCookieOf(normalUser);
 
         //when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+.header("Origin", ALLOWED_ORIGIN)
                 .when().delete(prefixUrl + "/recruitments/{recruitmentId}", recruitment.getId())
                 .then().log().all()
                 .extract();
@@ -341,12 +348,12 @@ public class RecruitmentControllerTest extends ControllerTest {
         // given
         club = clubRepository.save(Fixture.createClub(university));
         User normalUser = userRepository.save(Fixture.createUserWithRole(university, UserRole.NORMAL));
-        String authorizationForBearer = authorizationForBearerAccessToken(normalUser);
+        String accessTokenCookie = accessTokenCookieOf(normalUser);
 
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/recruitments/club/recent/{clubId}", club.getId())
                 .then().log().all()
                 .extract();
@@ -378,7 +385,7 @@ public class RecruitmentControllerTest extends ControllerTest {
         club = clubRepository.save(Fixture.createClub(university));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
         User normalUser = userRepository.save(Fixture.createUserWithRole(university, UserRole.NORMAL));
-        String authorizationForBearer = authorizationForBearerAccessToken(normalUser);
+        String accessTokenCookie = accessTokenCookieOf(normalUser);
 
         Recruitment newerRecruitment = recruitmentRepository.save(Fixture.createNewerRecruitment(club));
 
@@ -390,7 +397,7 @@ public class RecruitmentControllerTest extends ControllerTest {
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/recruitments/club/recent/{clubId}", club.getId())
                 .then().log().all()
                 .extract();
@@ -411,12 +418,12 @@ public class RecruitmentControllerTest extends ControllerTest {
         club = clubRepository.save(Fixture.createClub(university));
         recruitment = recruitmentRepository.save(Fixture.createRecruitment(club));
         User user = userRepository.save(Fixture.createUserWithRole(university, UserRole.NORMAL));
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
 
         // when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .pathParam("recruitmentId", recruitment.getId())
                 .when().get(prefixUrl + "/recruitments/{recruitmentId}")
                 .then().log().all()

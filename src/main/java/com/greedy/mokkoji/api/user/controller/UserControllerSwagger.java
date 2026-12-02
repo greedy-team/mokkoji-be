@@ -9,8 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
@@ -33,17 +33,13 @@ public interface UserControllerSwagger {
 
     @Operation(
             summary = "Access Token 재발급 API",
-            description = "`Refresh Token`을 사용해 새로운 `Access Token`을 발급받습니다."
+            description = "`refresh_token` 쿠키를 사용해 새로운 `Access Token`을 발급받습니다."
     )
-    @ApiResponse(responseCode = "200", description = "Access Token 재발급 성공")
-    @Parameter(
-            name = "Authorization",
-            description = "Refresh Token (예: Bearer eyJhbGci...). 생략 시 refresh_token 쿠키를 사용합니다.",
-            in = ParameterIn.HEADER,
-            required = false
-    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Access Token 재발급 성공"),
+            @ApiResponse(responseCode = "401", description = "refresh 쿠키가 없거나 저장된 토큰과 불일치")
+    })
     ResponseEntity<APISuccessResponse<RefreshResponse>> refresh(
-            @Parameter(name = "Authorization", description = "Refresh Token 헤더") String bearerToken,
             @Parameter(hidden = true) HttpServletRequest request,
             @Parameter(hidden = true) HttpServletResponse response
     );

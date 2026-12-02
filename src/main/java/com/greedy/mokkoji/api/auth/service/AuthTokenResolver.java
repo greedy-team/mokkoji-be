@@ -1,26 +1,16 @@
 package com.greedy.mokkoji.api.auth.service;
 
-import com.greedy.mokkoji.api.jwt.BearerAuthExtractor;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.Optional;
 
 @Component
-@RequiredArgsConstructor
 public class AuthTokenResolver {
 
-    private final BearerAuthExtractor bearerAuthExtractor;
-
     public Optional<String> resolveToken(final HttpServletRequest request) {
-        final String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null) {
-            return Optional.of(bearerAuthExtractor.extractTokenValue(header));
-        }
         return readCookie(request, AuthCookieFactory.ACCESS_TOKEN_COOKIE);
     }
 
@@ -28,9 +18,10 @@ public class AuthTokenResolver {
         return readCookie(request, AuthCookieFactory.REFRESH_TOKEN_COOKIE);
     }
 
+    // 재발급 요청은 access 쿠키가 만료된 뒤 호출되므로 refresh 쿠키도 인증으로 본다.
     public boolean isCookieAuthenticated(final HttpServletRequest request) {
-        return request.getHeader(HttpHeaders.AUTHORIZATION) == null
-                && readCookie(request, AuthCookieFactory.ACCESS_TOKEN_COOKIE).isPresent();
+        return readCookie(request, AuthCookieFactory.ACCESS_TOKEN_COOKIE).isPresent()
+                || readCookie(request, AuthCookieFactory.REFRESH_TOKEN_COOKIE).isPresent();
     }
 
     private Optional<String> readCookie(final HttpServletRequest request, final String name) {

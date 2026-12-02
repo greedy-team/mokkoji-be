@@ -1,5 +1,6 @@
 package com.greedy.mokkoji.favorite.controller;
 
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import com.greedy.mokkoji.api.favorite.dto.response.RecruitClubsResponse;
 import com.greedy.mokkoji.common.ControllerTest;
 import com.greedy.mokkoji.common.fixture.Fixture;
@@ -50,7 +51,8 @@ public class FavoriteControllerTest extends ControllerTest {
     void addFavorite() {
         // given & when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
+.header("Origin", ALLOWED_ORIGIN)
                 .pathParam("clubId", notFavoriteClub.getId())
                 .when().post(prefixUrl + "/favorites/{clubId}")
                 .then().log().all()
@@ -67,7 +69,8 @@ public class FavoriteControllerTest extends ControllerTest {
     void addFavorite_whenAlreadyFavorited_shouldReturn409() {
         // given & when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
+.header("Origin", ALLOWED_ORIGIN)
                 .pathParam("clubId", favoriteClub.getId())
                 .when().post(prefixUrl + "/favorites/{clubId}")
                 .then().log().all()
@@ -108,7 +111,8 @@ public class FavoriteControllerTest extends ControllerTest {
     void deleteFavorite() {
         // given & when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
+.header("Origin", ALLOWED_ORIGIN)
                 .pathParam("clubId", favoriteClub.getId())
                 .when().delete(prefixUrl + "/favorites/{clubId}")
                 .then().log().all()
@@ -125,7 +129,8 @@ public class FavoriteControllerTest extends ControllerTest {
     void deleteFavorite_whenNotFavorited_shouldReturn404() {
         // given & when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
+.header("Origin", ALLOWED_ORIGIN)
                 .pathParam("clubId", notFavoriteClub.getId())
                 .when().delete(prefixUrl + "/favorites/{clubId}")
                 .then().log().all()
@@ -166,7 +171,7 @@ public class FavoriteControllerTest extends ControllerTest {
     void getFavoriteClubs() {
         // given & when
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
                 .param("page", 1)
                 .param("size", 5)
                 .when().get(prefixUrl + "/favorites")
@@ -183,7 +188,7 @@ public class FavoriteControllerTest extends ControllerTest {
     @DisplayName("즐겨찾기 되어 있는 동아리 중, 해당 연월에 모집하는 동아리의 모집 정보를 조회한다.")
     void getRecruitClubs() {
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
                 .param("yearMonth", "2025-01")
                 .when().get(prefixUrl + "/favorites/recruit")
                 .then().log().all()
@@ -213,7 +218,7 @@ public class FavoriteControllerTest extends ControllerTest {
         );
 
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
                 .param("yearMonth", "2025-08")
                 .when().get(prefixUrl + "/favorites/recruit")
                 .then().log().all()
@@ -243,7 +248,7 @@ public class FavoriteControllerTest extends ControllerTest {
         );
 
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
                 .param("yearMonth", "2025-09")
                 .when().get(prefixUrl + "/favorites/recruit")
                 .then().log().all()
@@ -273,7 +278,7 @@ public class FavoriteControllerTest extends ControllerTest {
         );
 
         ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", authorizationForBearerAccessToken(user))
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookieOf(user))
                 .param("yearMonth", "2025-10")
                 .when().get(prefixUrl + "/favorites/recruit")
                 .then().log().all()

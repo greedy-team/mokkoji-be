@@ -15,9 +15,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.Set;
 
-/**
- * Bearer 헤더로 온 요청은 다른 사이트가 헤더를 붙일 수 없으므로 검사하지 않는다.
- */
 @Component
 @RequiredArgsConstructor
 public class CsrfOriginInterceptor implements HandlerInterceptor {

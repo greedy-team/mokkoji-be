@@ -1,5 +1,6 @@
 package com.greedy.mokkoji.user.controller;
 
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import com.greedy.mokkoji.api.auth.controller.argumentResolver.AuthCredential;
 import com.greedy.mokkoji.common.ControllerTest;
 import com.greedy.mokkoji.common.fixture.Fixture;
@@ -33,7 +34,7 @@ public class AuthInterceptorTest extends ControllerTest {
     }
 
     @Test
-    void 인증_헤더_정보가_존재하지_않을때_401을_응답한다() {
+    void 인증_쿠키가_존재하지_않을때_401을_응답한다() {
         // given & when
         final ExtractableResponse<Response> response = RestAssured.given()
                 .log().all()
@@ -54,11 +55,10 @@ public class AuthInterceptorTest extends ControllerTest {
     }
 
     @Test
-    void 인증_헤더_정보가_Bearer가_아닐때_401을_응답한다() {
-        String accessToken = jwtUtil.generateAccessToken(new AuthCredential(AuthRole.USER, user.getId()));
+    void 쿠키_값이_JWT_형식이_아니면_401을_응답한다() {
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .when().header("Authorization", "Basic " + accessToken)
+                .when().cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, "not-a-jwt-value")
                 .get("/users")
                 .then()
                 .log().all()
@@ -75,12 +75,12 @@ public class AuthInterceptorTest extends ControllerTest {
     }
 
     @Test
-    void 인증_헤더_정보가_유효하지_않을때_401을_응답한다() {
-        String bearerAccessToken = authorizationForBearerAccessToken(user) + "somethingWrong";
+    void 인증_쿠키의_토큰이_유효하지_않을때_401을_응답한다() {
+        String invalidAccessToken = accessTokenCookieOf(user) + "somethingWrong";
 
         // when
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .when().header("Authorization", bearerAccessToken)
+                .when().cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, invalidAccessToken)
                 .get("/users")
                 .then()
                 .log().all()

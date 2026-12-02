@@ -47,11 +47,24 @@ class CookieAuthTest extends ControllerTest {
     }
 
     @Test
-    void 헤더와_쿠키가_둘_다_있으면_헤더가_우선한다() {
+    void Authorization_헤더는_더이상_인증에_쓰이지_않는다() {
+        final ExtractableResponse<Response> response = RestAssured.given().log().all()
+                .header("Authorization", "Bearer " + accessTokenOf(user))
+                .when()
+                .get(prefixUrl + "/users")
+                .then().log().all()
+                .extract();
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(response.jsonPath().getInt("code"))
+                .isEqualTo(FailMessage.UNAUTHORIZED_EMPTY_HEADER.getCode());
+    }
+
+    @Test
+    void 쿠키의_주체로_인증된다() {
         final User other = userRepository.save(Fixture.createAnotherUser(user.getUniversity()));
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", "Bearer " + accessTokenOf(user))
                 .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenOf(other))
                 .when()
                 .get(prefixUrl + "/users")
@@ -59,7 +72,7 @@ class CookieAuthTest extends ControllerTest {
                 .extract();
 
         assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
-        assertThat(response.jsonPath().getString("data.name")).isEqualTo(user.getName());
+        assertThat(response.jsonPath().getString("data.name")).isEqualTo(other.getName());
     }
 
     @Test

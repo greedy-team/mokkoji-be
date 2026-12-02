@@ -42,7 +42,8 @@ class AuthCookieResponseTest extends ControllerTest {
                 new AuthCredential(AuthRole.USER, user.getId()));
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", "Bearer " + accessToken)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessToken)
+.header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/users/auth/logout")
                 .then().log().all()
@@ -67,7 +68,8 @@ class AuthCookieResponseTest extends ControllerTest {
                 new AuthCredential(AuthRole.USER, user.getId()));
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .header("Authorization", "Bearer " + accessToken)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessToken)
+.header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/users/auth/logout")
                 .then().log().all()
@@ -88,6 +90,7 @@ class AuthCookieResponseTest extends ControllerTest {
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, refreshToken)
+                .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/users/auth/refresh")
                 .then().log().all()
@@ -99,7 +102,7 @@ class AuthCookieResponseTest extends ControllerTest {
     }
 
     @Test
-    void 헤더도_쿠키도_없는_갱신_요청은_401을_응답한다() {
+    void 쿠키가_없는_갱신_요청은_401을_응답한다() {
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .when()
                 .post(prefixUrl + "/users/auth/refresh")

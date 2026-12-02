@@ -1,5 +1,6 @@
 package com.greedy.mokkoji.club.controller;
 
+import com.greedy.mokkoji.api.auth.service.AuthCookieFactory;
 import com.greedy.mokkoji.api.club.dto.request.ClubUpdateRequest;
 import com.greedy.mokkoji.api.club.dto.response.ClubDetailResponse;
 import com.greedy.mokkoji.api.club.dto.response.ClubUpdateResponse;
@@ -63,13 +64,13 @@ public class ClubControllerTest extends ControllerTest {
     @DisplayName("동아리 상세 정보 조회를 할 수 있다.")
     void getClub() {
         //given
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
         when(appDataS3Client.getPublicUrl(any())).thenReturn(Fixture.FIXTURE_CLUB_LOGO);
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/clubs/{clubId}", club.getId())
                 .then().log().all()
                 .extract();
@@ -100,7 +101,7 @@ public class ClubControllerTest extends ControllerTest {
     @DisplayName("동아리 전체 정보를 조회할 수 있다.")
     void getClubs() {
         //given
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
 
         final RecruitmentPreviewResponse recruitmentPreviewResponse =
                 RecruitmentPreviewResponse.builder()
@@ -137,7 +138,7 @@ public class ClubControllerTest extends ControllerTest {
 
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .param("universityCode", university.getCode().name())
                 .param("page", pageNumber)
                 .param("size", pageSize)
@@ -162,7 +163,7 @@ public class ClubControllerTest extends ControllerTest {
         final Club managedClub = Fixture.createClub(university, clubMasterUser);
         ReflectionTestUtils.setField(managedClub, "logo", "logo.jpg");
         clubRepository.save(managedClub);
-        String authorizationForBearer = authorizationForBearerAccessToken(clubMasterUser);
+        String accessTokenCookie = accessTokenCookieOf(clubMasterUser);
 
         final ClubUpdateRequest request = new ClubUpdateRequest(
                 "수정된 동아리",
@@ -179,7 +180,8 @@ public class ClubControllerTest extends ControllerTest {
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+                .header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().patch(prefixUrl + "/clubs/manage/{clubId}", managedClub.getId())
                 .then().log().all()
@@ -207,12 +209,12 @@ public class ClubControllerTest extends ControllerTest {
     void getClubNotFound() {
         //given
         Long nonExistentClubId = 99999L;
-        String authorizationForBearer = authorizationForBearerAccessToken(user);
+        String accessTokenCookie = accessTokenCookieOf(user);
 
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
                 .when().get(prefixUrl + "/clubs/{clubId}", nonExistentClubId)
                 .then().log().all()
                 .extract();
@@ -234,7 +236,7 @@ public class ClubControllerTest extends ControllerTest {
     void updateClubForbidden() {
         //given
         final User normalUser = userRepository.save(Fixture.createAnotherUser(university));
-        String authorizationForBearer = authorizationForBearerAccessToken(normalUser);
+        String accessTokenCookie = accessTokenCookieOf(normalUser);
 
         final ClubUpdateRequest request = new ClubUpdateRequest(
                 "수정된 동아리",
@@ -248,7 +250,8 @@ public class ClubControllerTest extends ControllerTest {
         //when
         final ExtractableResponse<Response> response = given().log().all()
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .header("Authorization", authorizationForBearer)
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenCookie)
+                .header("Origin", ALLOWED_ORIGIN)
                 .body(request)
                 .when().patch(prefixUrl + "/clubs/manage/{clubId}", club.getId())
                 .then().log().all()
