@@ -74,8 +74,8 @@ class AdminCookieAuthTest extends ControllerTest {
                 .extract();
 
         assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
-        assertThat(response.cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE)).isNotBlank();
-        assertThat(response.cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE)).isNotBlank();
+        assertThat(response.cookie(AuthCookieFactory.ADMIN_ACCESS_TOKEN_COOKIE)).isNotBlank();
+        assertThat(response.cookie(AuthCookieFactory.ADMIN_REFRESH_TOKEN_COOKIE)).isNotBlank();
     }
 
     @Test
@@ -90,14 +90,14 @@ class AdminCookieAuthTest extends ControllerTest {
                 .then().log().all()
                 .extract();
 
-        assertThat(response.detailedCookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE).isHttpOnly()).isTrue();
-        assertThat(response.detailedCookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE).isHttpOnly()).isTrue();
+        assertThat(response.detailedCookie(AuthCookieFactory.ADMIN_ACCESS_TOKEN_COOKIE).isHttpOnly()).isTrue();
+        assertThat(response.detailedCookie(AuthCookieFactory.ADMIN_REFRESH_TOKEN_COOKIE).isHttpOnly()).isTrue();
     }
 
     @Test
     void access_token_쿠키만으로_관리자_API가_동작한다() {
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenOf(admin))
+                .cookie(AuthCookieFactory.ADMIN_ACCESS_TOKEN_COOKIE, accessTokenOf(admin))
                 .when()
                 .get(prefixUrl + "/admin/me")
                 .then().log().all()
@@ -125,7 +125,7 @@ class AdminCookieAuthTest extends ControllerTest {
         given(tokenService.getRefreshToken(AuthRole.ADMIN, admin.getId())).willReturn(refreshToken);
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, refreshToken)
+                .cookie(AuthCookieFactory.ADMIN_REFRESH_TOKEN_COOKIE, refreshToken)
                 .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/admin/auth/refresh")
@@ -133,7 +133,7 @@ class AdminCookieAuthTest extends ControllerTest {
                 .extract();
 
         assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
-        assertThat(response.cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE)).isNotBlank();
+        assertThat(response.cookie(AuthCookieFactory.ADMIN_ACCESS_TOKEN_COOKIE)).isNotBlank();
     }
 
     @Test
@@ -142,7 +142,7 @@ class AdminCookieAuthTest extends ControllerTest {
                 new AuthCredential(AuthRole.USER, admin.getId()));
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, userRefreshToken)
+                .cookie(AuthCookieFactory.ADMIN_REFRESH_TOKEN_COOKIE, userRefreshToken)
                 .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/admin/auth/refresh")
@@ -166,7 +166,7 @@ class AdminCookieAuthTest extends ControllerTest {
     @Test
     void 로그아웃은_인증_쿠키를_만료시킨다() {
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenOf(admin))
+                .cookie(AuthCookieFactory.ADMIN_ACCESS_TOKEN_COOKIE, accessTokenOf(admin))
                 .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/admin/auth/logout")
@@ -174,7 +174,49 @@ class AdminCookieAuthTest extends ControllerTest {
                 .extract();
 
         assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
-        assertThat(response.detailedCookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE).getMaxAge()).isZero();
-        assertThat(response.detailedCookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE).getMaxAge()).isZero();
+        assertThat(response.detailedCookie(AuthCookieFactory.ADMIN_ACCESS_TOKEN_COOKIE).getMaxAge()).isZero();
+        assertThat(response.detailedCookie(AuthCookieFactory.ADMIN_REFRESH_TOKEN_COOKIE).getMaxAge()).isZero();
+    }
+
+    @Test
+    void 토큰이_없어도_로그아웃은_쿠키를_만료시킨다() {
+        final ExtractableResponse<Response> response = RestAssured.given().log().all()
+                .header("Origin", ALLOWED_ORIGIN)
+                .when()
+                .post(prefixUrl + "/admin/auth/logout")
+                .then().log().all()
+                .extract();
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(response.detailedCookie(AuthCookieFactory.ADMIN_ACCESS_TOKEN_COOKIE).getMaxAge()).isZero();
+    }
+
+    @Test
+    void 로그인은_사용자_쿠키를_건드리지_않는다() {
+        stubIssuedTokens(admin);
+
+        final ExtractableResponse<Response> response = RestAssured.given().log().all()
+                .contentType(ContentType.JSON)
+                .body("{\"loginId\":\"" + admin.getLoginId() + "\",\"password\":\"" + RAW_PASSWORD + "\"}")
+                .when()
+                .post(prefixUrl + "/admin/auth/login")
+                .then().log().all()
+                .extract();
+
+        assertThat(response.cookies()).doesNotContainKeys(
+                AuthCookieFactory.ACCESS_TOKEN_COOKIE,
+                AuthCookieFactory.REFRESH_TOKEN_COOKIE);
+    }
+
+    @Test
+    void 사용자_쿠키만으로는_관리자_API를_쓸_수_없다() {
+        final ExtractableResponse<Response> response = RestAssured.given().log().all()
+                .cookie(AuthCookieFactory.ACCESS_TOKEN_COOKIE, accessTokenOf(admin))
+                .when()
+                .get(prefixUrl + "/admin/me")
+                .then().log().all()
+                .extract();
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
     }
 }

@@ -30,6 +30,24 @@ public class AuthCookieWriter {
         write(response, authCookieFactory.expiredRefreshToken());
     }
 
+    public void writeAdminTokens(
+            final HttpServletResponse response,
+            final String accessToken,
+            final String refreshToken
+    ) {
+        write(response, authCookieFactory.adminAccessToken(accessToken));
+        write(response, authCookieFactory.adminRefreshToken(refreshToken));
+    }
+
+    public void writeAdminAccessToken(final HttpServletResponse response, final String accessToken) {
+        write(response, authCookieFactory.adminAccessToken(accessToken));
+    }
+
+    public void expireAdminTokens(final HttpServletResponse response) {
+        write(response, authCookieFactory.expiredAdminAccessToken());
+        write(response, authCookieFactory.expiredAdminRefreshToken());
+    }
+
     private void write(final HttpServletResponse response, final ResponseCookie cookie) {
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }

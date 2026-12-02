@@ -39,7 +39,7 @@ public class AdminController implements AdminControllerSwagger {
     ) {
         final AdminLoginResponse loginResponse = adminAuthService.login(request.loginId(), request.password());
 
-        authCookieWriter.writeTokens(response, loginResponse.accessToken(), loginResponse.refreshToken());
+        authCookieWriter.writeAdminTokens(response, loginResponse.accessToken(), loginResponse.refreshToken());
 
         return APISuccessResponse.of(HttpStatus.OK, loginResponse);
     }
@@ -49,23 +49,24 @@ public class AdminController implements AdminControllerSwagger {
             final HttpServletRequest request,
             final HttpServletResponse response
     ) {
-        final String refreshToken = authTokenResolver.resolveRefreshToken(request)
+        final String refreshToken = authTokenResolver.resolveAdminRefreshToken(request)
                 .orElseThrow(() -> new MokkojiException(FailMessage.UNAUTHORIZED_EMPTY_HEADER));
         final String newAccessToken = adminAuthService.refreshAccessToken(refreshToken);
 
-        authCookieWriter.writeAccessToken(response, newAccessToken);
+        authCookieWriter.writeAdminAccessToken(response, newAccessToken);
 
         return APISuccessResponse.of(HttpStatus.OK, AdminRefreshResponse.of(newAccessToken));
     }
 
     @PostMapping("/auth/logout")
     public ResponseEntity<APISuccessResponse<Void>> logout(
-            @Authentication final AuthCredential authCredential,
+            final HttpServletRequest request,
             final HttpServletResponse response
     ) {
-        adminAuthService.logout(authCredential.authRole(), authCredential.accountId());
+        // 토큰이 없거나 만료돼도 쿠키는 지워야 한다. 그렇지 않으면 만료된 관리자가 로그아웃할 수 없다.
+        adminAuthService.logoutQuietly(authTokenResolver.resolveToken(request).orElse(null));
 
-        authCookieWriter.expireTokens(response);
+        authCookieWriter.expireAdminTokens(response);
 
         return APISuccessResponse.of(HttpStatus.OK, null);
     }

@@ -27,6 +27,7 @@ public class WebConfig implements WebMvcConfigurer {
             "/users/auth/refresh",
             "/admin/auth/login",
             "/admin/auth/refresh",
+            "/admin/auth/logout",
             "/clubs/**",
             "/recruitments/**",
             "/comments/**",
