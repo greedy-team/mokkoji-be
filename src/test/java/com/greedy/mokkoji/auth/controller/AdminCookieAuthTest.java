@@ -131,6 +131,7 @@ class AdminCookieAuthTest extends ControllerTest {
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, refreshToken)
+                .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/admin/auth/refresh")
                 .then().log().all()
@@ -147,6 +148,7 @@ class AdminCookieAuthTest extends ControllerTest {
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, userRefreshToken)
+                .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/admin/auth/refresh")
                 .then().log().all()
