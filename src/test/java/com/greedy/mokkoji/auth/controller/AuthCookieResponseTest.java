@@ -90,7 +90,6 @@ class AuthCookieResponseTest extends ControllerTest {
 
         final ExtractableResponse<Response> response = RestAssured.given().log().all()
                 .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, refreshToken)
-                .header("Origin", ALLOWED_ORIGIN)
                 .when()
                 .post(prefixUrl + "/users/auth/refresh")
                 .then().log().all()

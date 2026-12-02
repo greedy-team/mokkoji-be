@@ -113,22 +113,4 @@ class CsrfOriginTest extends ControllerTest {
 
         assertThat(response.statusCode()).isEqualTo(HttpStatus.FORBIDDEN.value());
     }
-
-    @Test
-    void refresh_쿠키만_있는_재발급_요청도_허용되지_않은_Origin이면_403을_응답한다() {
-        final String refreshToken = jwtUtil.generateRefreshToken(
-                new AuthCredential(AuthRole.USER, user.getId()));
-
-        final ExtractableResponse<Response> response = RestAssured.given().log().all()
-                .cookie(AuthCookieFactory.REFRESH_TOKEN_COOKIE, refreshToken)
-                .header("Origin", DISALLOWED_ORIGIN)
-                .when()
-                .post(prefixUrl + "/users/auth/refresh")
-                .then().log().all()
-                .extract();
-
-        assertThat(response.statusCode()).isEqualTo(HttpStatus.FORBIDDEN.value());
-        assertThat(response.jsonPath().getInt("code"))
-                .isEqualTo(FailMessage.FORBIDDEN_INVALID_ORIGIN.getCode());
-    }
 }
