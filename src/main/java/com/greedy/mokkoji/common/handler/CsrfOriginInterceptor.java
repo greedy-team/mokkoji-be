@@ -7,6 +7,7 @@ import com.greedy.mokkoji.enums.message.FailMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.Set;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CsrfOriginInterceptor implements HandlerInterceptor {
@@ -49,6 +51,9 @@ public class CsrfOriginInterceptor implements HandlerInterceptor {
 
         final String origin = request.getHeader(HttpHeaders.ORIGIN);
         if (!csrfProperties.isAllowed(origin)) {
+            // 이 인터셉터는 RequestLogInterceptor 보다 먼저 실행되어 요청 로그가 남지 않는다.
+            log.warn("[CSRF 차단] {} {} | Origin: {}",
+                    request.getMethod(), request.getRequestURI(), origin);
             throw new MokkojiException(FailMessage.FORBIDDEN_INVALID_ORIGIN);
         }
 
