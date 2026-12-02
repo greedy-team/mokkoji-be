@@ -48,14 +48,11 @@ public interface AdminControllerSwagger {
 
     @Operation(
             summary = "관리자 로그아웃 API",
-            description = "저장된 RefreshToken 을 삭제하고 인증 쿠키를 만료시킵니다."
+            description = "저장된 RefreshToken 을 삭제하고 관리자 인증 쿠키를 만료시킵니다."
     )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "로그아웃 성공"),
-            @ApiResponse(responseCode = "403", description = "관리자 권한이 없는 사용자")
-    })
+    @ApiResponse(responseCode = "200", description = "로그아웃 성공. 토큰이 없거나 만료돼도 쿠키를 만료시킵니다.")
     ResponseEntity<APISuccessResponse<Void>> logout(
-            @Parameter(hidden = true) AuthCredential authCredential,
+            @Parameter(hidden = true) HttpServletRequest request,
             @Parameter(hidden = true) HttpServletResponse response
     );
 

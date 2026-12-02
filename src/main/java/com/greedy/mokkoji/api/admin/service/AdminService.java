@@ -66,10 +66,23 @@ public class AdminService {
         return jwtUtil.generateAccessToken(new AuthCredential(AuthRole.ADMIN, adminId));
     }
 
+    /**
+     * 토큰이 없거나 유효하지 않아도 예외를 던지지 않는다.
+     * 로그아웃은 쿠키를 지우는 것이 목적이므로 만료된 관리자도 성공해야 한다.
+     */
     @Transactional
-    public void logout(final AuthRole authRole, final Long adminId) {
-        manageAuthorizer.validateAdminAuth(authRole, adminId);
-        tokenService.deleteRefreshToken(authRole, adminId);
+    public void logoutQuietly(final String accessToken) {
+        if (accessToken == null) {
+            return;
+        }
+        try {
+            final AuthCredential credential = jwtUtil.getCredentialFromToken(accessToken);
+            if (credential.authRole() == AuthRole.ADMIN) {
+                tokenService.deleteRefreshToken(AuthRole.ADMIN, credential.accountId());
+            }
+        } catch (MokkojiException e) {
+            // 만료·위조 토큰이면 지울 대상을 알 수 없다. 쿠키 삭제만으로 충분하다.
+        }
     }
 
     @Transactional(readOnly = true)
